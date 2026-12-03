@@ -4,7 +4,9 @@ param(
 
     [string]$DashboardUrl = "https://dev.azure.com/msazure/cognitive%20services/_componentGovernance/API-ImmersiveReader-Public-SDK-Deployment?_a=alerts&typeId=15563306&alerts-view-option=active",
 
-    [int]$PipelineId = 247975
+    [int]$PipelineId = 247975,
+
+    [switch]$UseAzureCliAuthentication
 )
 
 $ErrorActionPreference = "Stop"
@@ -99,8 +101,23 @@ try {
     elseif ($env:ADO_MCP_PAT_B64) {
         $headers = @{ Authorization = "Basic $($env:ADO_MCP_PAT_B64)" }
     }
+    elseif ($UseAzureCliAuthentication) {
+        if (-not (Get-Command az -CommandType Application -ErrorAction SilentlyContinue)) {
+            throw "Azure CLI is not installed. Install it and sign in with az login, or configure ADO_GOVERNANCE_BEARER_TOKEN or ADO_MCP_PAT_B64."
+        }
+
+        $accessToken = & az account get-access-token `
+            --resource "499b84ac-1321-427f-aa17-267ca6975798" `
+            --query accessToken --output tsv --only-show-errors 2>$null
+        if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace(($accessToken -join ""))) {
+            throw "Azure CLI could not acquire an Azure DevOps token. Run az login with an account authorized for the governed repository, then retry."
+        }
+
+        $headers = @{ Authorization = "Bearer $accessToken" }
+        $accessToken = $null
+    }
     else {
-        throw "Neither ADO_MCP_PAT_B64 nor ADO_GOVERNANCE_BEARER_TOKEN is available."
+        throw "Neither ADO_MCP_PAT_B64 nor ADO_GOVERNANCE_BEARER_TOKEN is available. For a local signed-in Azure CLI session, retry with -UseAzureCliAuthentication."
     }
 
     $serviceRoot = "https://governance.dev.azure.com/$([Uri]::EscapeDataString($organization))"
@@ -198,6 +215,5 @@ try {
 }
 catch {
     Set-WorkflowEnvironment -Name "CG_LIVE_ALERTS_STATUS" -Value "unavailable"
-    Write-Error "The live Component Governance preflight failed: $($_.Exception.Message)" -ErrorAction Continue
-    Write-Warning "The remediation agent must stop without creating a pull request."
+    throw "The live Component Governance preflight failed. Stop without modifying dependencies or creating a pull request. $($_.Exception.Message)"
 }

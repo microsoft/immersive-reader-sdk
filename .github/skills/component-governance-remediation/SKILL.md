@@ -26,6 +26,19 @@ Yarn v1 `yarn.lock`, or npm `package-lock.json` files.
 - `alertPayloadPath` (optional): a structured JSON export supplied for manual
   invocation when the live payload cannot be prepared automatically.
 
+For local invocation without a payload, run
+`.github/scripts/component-governance-preflight.ps1 -OutputPath <session-path>`
+with a path outside the repository. It accepts `ADO_GOVERNANCE_BEARER_TOKEN`
+or `ADO_MCP_PAT_B64` from the process environment. Add
+`-UseAzureCliAuthentication` to allow an existing signed-in Azure CLI session
+as a fallback; the token is requested for the Azure DevOps resource and kept
+in memory. This option does not sign in interactively. If needed, ask the user
+to run `az login` with an authorized account and retry. Never request tokens
+in chat. GitHub Actions secrets are not inherited by local sessions.
+
+The preflight throws on failure. Treat a failed invocation as unavailable
+alerts, not as zero alerts, and do not use any output from that invocation.
+
 ## Alert contract
 
 Normalize each alert to this shape in session storage, never in the repository:

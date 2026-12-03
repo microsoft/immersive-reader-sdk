@@ -32,6 +32,17 @@ shortcuts.
 
 - Live alert payload: **{{liveAlertPayloadPath}}**
 
+When no payload path is supplied, use `CG_LIVE_ALERTS_PATH` if it is set.
+Otherwise run `.github/scripts/component-governance-preflight.ps1` with
+`-OutputPath` pointing to session storage outside the repository. For local,
+on-demand execution, pass `-UseAzureCliAuthentication` to use an existing
+signed-in Azure CLI session when neither token environment variable is set.
+Never run `az login` automatically. If authentication fails, stop and ask the
+user to sign in with an authorized account or securely configure a token;
+never request credentials in chat. GitHub Actions secrets are not available
+automatically in a local agent session. Only use the output after the
+preflight succeeds.
+
 ## Operating rules
 
 - Work autonomously when the triggering event, Azure DevOps, repository files,
