@@ -6,7 +6,7 @@
     "@microsoft/immersive-reader-sdk": "^1.4.0",
     "loader-utils": "^3.2.1",
     "minimatch": "11.0.10",
-    "node-forge": "^1.4.4",
+    "node-forge": "^1.5.0",
     "postcss": "^8.5.23",
     "react": "^17.0.2",
     "react-dom": "^17.0.2",
